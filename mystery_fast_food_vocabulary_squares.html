@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mystery Fast-Food Vocabulary Squares</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f6fa;color:#17334d;font:18px system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:1100px;margin:auto;padding:12px}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+h1{font-size:clamp(22px,3vw,34px);margin:4px 0}
+button,select{font:inherit;cursor:pointer;border:0;border-radius:9px;padding:9px 14px}
+button:disabled{opacity:.45;cursor:default}
+.scores{display:flex;gap:8px;margin:10px 0;flex-wrap:wrap}
+.team{flex:1;min-width:100px;background:white;border:2px solid #cbdbe8;border-radius:10px;text-align:center;padding:6px}
+.team strong{display:block;font-size:30px}
+.team button{font-size:14px;background:#dcece4;color:#164a32}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.tile{background:#245c86;color:white;font-size:clamp(25px,5vw,48px);font-weight:bold;min-height:clamp(65px,12vh,110px)}
+.tile:hover:not(:disabled){background:#347db1}
+.tile.used{background:#d9e2e9;color:#60788b}
+.tile.active{background:#e7b54b;color:#18334b}
+.panel{background:white;border-radius:12px;text-align:center;padding:14px;margin-top:10px;min-height:180px;display:flex;flex-direction:column;justify-content:center;gap:7px}
+.prompt{font-size:clamp(19px,3vw,29px);font-weight:700}
+.value{color:#35634a;font-weight:bold}
+.secondary{background:#e0e9f1;color:#17334d}
+.hint{font-size:15px;color:#496477}
+.answer{display:none;background:#edf6ef;border:1px solid #b9d8c2;color:#214e31;border-radius:9px;padding:10px;margin-top:4px;font-size:16px;text-align:left}
+.answer.show{display:block}
+.actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+@media(max-width:500px){main{padding:7px}.grid{gap:5px}.team{min-width:80px}.team strong{font-size:23px}button,select{padding:7px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Mystery Fast-Food Vocabulary Squares</h1>
+  <label>Teams
+    <select id="count"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option></select>
+  </label>
+</header>
+<div id="scores" class="scores"></div>
+<div id="grid" class="grid"></div>
+<section class="panel" aria-live="polite">
+  <div id="value" class="value"></div>
+  <div id="prompt" class="prompt"></div>
+  <div id="hint" class="hint"></div>
+  <div class="actions">
+    <button id="answerBtn" class="secondary" hidden>Show suggested answer</button>
+    <button id="skip" class="secondary" hidden>Skip question</button>
+  </div>
+  <div id="answer" class="answer"></div>
+</section>
+<footer>
+  <span class="hint">Choose a square, answer in English, and use the fast-food vocabulary.</span>
+  <button id="reset" class="secondary">Shuffle &amp; restart</button>
+</footer>
+</main>
+<script>
+const original = [
+ {q:"What does “obesity” mean?",p:10,a:"Obesity is a medical condition in which someone is very overweight.",k:"Accept: being very overweight."},
+ {q:"Complete the sentence: Eating too much salt can cause __________.",p:10,a:"High blood pressure.",k:"The full sentence: Eating too much salt can cause high blood pressure."},
+ {q:"Which condition affects the way the body controls blood sugar: heart disease or diabetes?",p:10,a:"Diabetes.",k:"Diabetes affects how the body controls blood sugar."},
+ {q:"Give one example of a food or drink that may contain too much sugar.",p:10,a:"Examples: fizzy drinks, sweetened tea, milk tea, soft drinks or sweet desserts.",k:"Accept any suitable example."},
+ {q:"What is a “nutritional deficiency”? Choose the correct meaning: A) eating too quickly; B) not getting enough important nutrients; C) eating too much salt.",p:20,a:"B) Not getting enough important nutrients, such as vitamins and minerals.",k:"The key idea is not getting enough nutrients."},
+ {q:"Name two nutrients or food groups that a person may not get enough of if they mostly eat fast food.",p:20,a:"Examples: vitamins, minerals, fibre, fruit and vegetables.",k:"Accept any two suitable answers."},
+ {q:"Make a sentence using the phrase “unhealthy eating habits”.",p:20,a:"Example: Eating fast food every day can lead to unhealthy eating habits.",k:"The sentence must use the phrase correctly and make sense."},
+ {q:"What word means “relying on something too much”? Use the vocabulary from this lesson.",p:20,a:"Dependence.",k:"Example: Some people develop a dependence on takeaway food."},
+ {q:"Why do busy people often choose fast food? Use the word “convenience” in your answer.",p:20,a:"People choose fast food because of its convenience; it is quick and easy.",k:"The answer should explain that it saves time or is easy to get."},
+ {q:"A restaurant throws away burgers and fries that customers did not eat. What problem is this?",p:30,a:"Food waste.",k:"Food waste is food that is thrown away instead of being eaten."},
+ {q:"A takeaway restaurant uses disposable plastic cups, bags and containers. What kind of waste does this create?",p:30,a:"Plastic waste.",k:"Accept: plastic pollution, if the student also identifies the discarded plastic."},
+ {q:"Correct this sentence: “Fast food restaurants produce too many plastic waste.”",p:30,a:"Fast food restaurants produce too much plastic waste.",k:"“Waste” is uncountable here, so use “too much”, not “too many”."},
+ {q:"Which is the better choice for your health: eating a variety of foods with vegetables, or eating fast food for most meals? Give one reason.",p:30,a:"Eating a variety of foods with vegetables is better because it provides more nutrients and fibre.",k:"Accept a clear comparison and one sensible reason."},
+ {q:"Give one possible health problem linked to regularly eating too much fast food.",p:30,a:"Examples: obesity, heart disease, type 2 diabetes or high blood pressure.",k:"Accept any one of the four target health problems."},
+ {q:"Complete the sentence with “too much”, “too many” or “not enough”: Many fast-food meals contain __________ vegetables.",p:30,a:"Not enough.",k:"“Vegetables” are countable, but the phrase “not enough” works with both countable and uncountable nouns."},
+ {q:"Name one thing a fast-food restaurant could do to reduce plastic waste.",p:30,a:"Examples: use reusable containers, offer paper packaging, stop giving customers plastic straws or encourage customers to bring reusable cups.",k:"Accept one practical action that reduces single-use plastic."}
+];
+
+const $ = id => document.getElementById(id);
+let tasks, points, used, selected;
+
+function reset(){
+  tasks=original.slice();
+  for(let i=tasks.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [tasks[i],tasks[j]]=[tasks[j],tasks[i]];
+  }
+  points=Array(Number($('count').value)).fill(0);
+  used=new Set(); selected=-1; render();
+}
+function render(){
+  $('scores').replaceChildren();
+  points.forEach((p,i)=>{
+    const el=document.createElement('div'); el.className='team';
+    el.innerHTML=`Team ${i+1}<strong>${p}</strong><button ${selected<0?'disabled':''}>Award points</button>`;
+    el.querySelector('button').onclick=()=>{if(selected<0)return;points[i]+=tasks[selected].p;finish();};
+    $('scores').append(el);
+  });
+  $('grid').replaceChildren();
+  tasks.forEach((t,i)=>{
+    const b=document.createElement('button');
+    b.className='tile'+(selected===i?' active':used.has(i)?' used':'');
+    b.textContent=used.has(i)&&selected!==i?'✓':i+1;
+    b.disabled=used.has(i)||selected>=0;
+    b.setAttribute('aria-label','Square '+(i+1));
+    b.onclick=()=>{selected=i;used.add(i);render();};
+    $('grid').append(b);
+  });
+  $('skip').hidden=selected<0;
+  $('answerBtn').hidden=selected<0;
+  $('answer').className='answer'; $('answer').textContent='';
+  $('answerBtn').textContent='Show suggested answer';
+  if(selected>=0){
+    $('value').textContent=tasks[selected].p+' points';
+    $('prompt').textContent=tasks[selected].q;
+    $('hint').textContent='Teacher: award points for a correct answer. Accept equivalent answers where appropriate.';
+  }else{
+    $('value').textContent='';
+    if(used.size===tasks.length){
+      const max=Math.max(...points);
+      const winners=points.map((p,i)=>p===max?'Team '+(i+1):null).filter(Boolean);
+      $('prompt').textContent='🏆 '+winners.join(' & ')+(winners.length>1?' tie!':' wins!');
+      $('hint').textContent='All questions completed.';
+    }else{
+      $('prompt').textContent='Choose a mystery square!';
+      $('hint').textContent=(tasks.length-used.size)+' questions remaining.';
+    }
+  }
+}
+function finish(){selected=-1;render();}
+$('answerBtn').onclick=()=>{
+  if(selected<0)return;
+  const a=$('answer'), show=!a.classList.contains('show');
+  a.textContent=show?'Suggested answer: '+tasks[selected].a+' '+tasks[selected].k:'';
+  a.className=show?'answer show':'answer';
+  $('answerBtn').textContent=show?'Hide suggested answer':'Show suggested answer';
+};
+$('skip').onclick=finish;
+$('reset').onclick=()=>{if(!used.size||confirm('Restart the game and clear all scores?'))reset();};
+$('count').onchange=()=>{
+  if(used.size&&!confirm('Changing the number of teams will restart the game. Continue?')){
+    $('count').value=points.length;return;
+  }
+  reset();
+};
+reset();
+</script>
+</body>
+</html>
