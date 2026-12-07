@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mystery Luggage Vocabulary Squares</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f6fa;color:#17334d;font:18px system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:1100px;margin:auto;padding:12px}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+h1{font-size:clamp(22px,3vw,34px);margin:4px 0}
+button,select{font:inherit;cursor:pointer;border:0;border-radius:9px;padding:9px 14px}
+button:disabled{opacity:.45;cursor:default}
+.scores{display:flex;gap:8px;margin:10px 0;flex-wrap:wrap}
+.team{flex:1;min-width:100px;background:white;border:2px solid #cbdbe8;border-radius:10px;text-align:center;padding:6px}
+.team strong{display:block;font-size:30px}
+.team button{font-size:14px;background:#dcece4;color:#164a32}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.tile{background:#245c86;color:white;font-size:clamp(25px,5vw,48px);font-weight:bold;min-height:clamp(65px,12vh,110px)}
+.tile:hover:not(:disabled){background:#347db1}
+.tile.used{background:#d9e2e9;color:#60788b}
+.tile.active{background:#e7b54b;color:#18334b}
+.panel{background:white;border-radius:12px;text-align:center;padding:14px;margin-top:10px;min-height:190px;display:flex;flex-direction:column;justify-content:center;gap:7px}
+.prompt{font-size:clamp(19px,3vw,29px);font-weight:700}
+.value{color:#35634a;font-weight:bold}
+.level{font-size:14px;font-weight:700;color:#526b7e}
+.secondary{background:#e0e9f1;color:#17334d}
+.hint{font-size:15px;color:#496477}
+.answer{display:none;background:#edf6ef;border:1px solid #b9d8c2;color:#214e31;border-radius:9px;padding:10px;margin-top:4px;font-size:16px;text-align:left}
+.answer.show{display:block}
+.actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+@media(max-width:500px){main{padding:7px}.grid{gap:5px}.team{min-width:80px}.team strong{font-size:23px}button,select{padding:7px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>🧳 Mystery Luggage Vocabulary Squares</h1>
+  <label>Teams
+    <select id="count"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option></select>
+  </label>
+</header>
+<div id="scores" class="scores"></div>
+<div id="grid" class="grid"></div>
+<section class="panel" aria-live="polite">
+  <div id="value" class="value"></div>
+  <div id="level" class="level"></div>
+  <div id="prompt" class="prompt"></div>
+  <div id="hint" class="hint"></div>
+  <div class="actions">
+    <button id="answerBtn" class="secondary" hidden>Show suggested answer</button>
+    <button id="skip" class="secondary" hidden>Skip question</button>
+  </div>
+  <div id="answer" class="answer"></div>
+</section>
+<footer>
+  <span class="hint">Choose a square, answer in English, and use the luggage vocabulary.</span>
+  <button id="reset" class="secondary">Shuffle &amp; restart</button>
+</footer>
+</main>
+<script>
+const original = [
+ {q:"What does “luggage” mean?",level:"A2",p:10,a:"The bags and suitcases that you take when you travel.",k:"Accept: bags you take with you when you travel."},
+ {q:"Your suitcase does not arrive after your flight. What problem do you have?",level:"A2",p:10,a:"You have lost luggage / your luggage is missing.",k:"Accept: lost luggage."},
+ {q:"Where do passengers usually wait to collect their suitcases at the airport?",level:"A2",p:10,a:"At the luggage claim.",k:"Accept: the luggage claim area."},
+ {q:"What information can you usually find on a baggage tag?",level:"A2",p:10,a:"Your name and flight details.",k:"Accept: your name and information about your flight."},
+ {q:"Which word means telling the airport about a problem officially?",level:"A2",p:10,a:"Report.",k:"Example: I need to report my lost luggage."},
+ {q:"What can you use to check online where your missing suitcase is?",level:"A2",p:10,a:"A tracking number.",k:"Accept: the tracking number."},
+ {q:"Name two essential items you might need to buy if your luggage is delayed.",level:"A2",p:10,a:"Examples: a toothbrush, toothpaste, clean clothes or shampoo.",k:"Accept any two suitable important items."},
+ {q:"What does an airline arrange when it brings your missing suitcase to your hotel?",level:"A2",p:10,a:"Delivery.",k:"Example: The airline arranges delivery of the suitcase to the hotel."},
+ {q:"Complete the sentence: “The airline offered me __________ because my suitcase was lost and I had to buy new clothes.”",level:"B1",p:20,a:"Compensation.",k:"The complete sentence: The airline offered me compensation."},
+ {q:"When you can’t find your luggage, you can describe it as “missing luggage”. What English word could you use instead of “missing”?",level:"B1",p:20,a:"Lost.",k:"The phrase is “lost luggage”."},
+ {q:"You are at the airport and your suitcase has not arrived. Give two pieces of information you should provide when you report the problem.",level:"B1",p:20,a:"Examples: your flight details, a description of the suitcase, your baggage tag or your name.",k:"Accept any two relevant details."},
+ {q:"Make a sentence using both “baggage tag” and “tracking number”.",level:"B1",p:20,a:"Example: The airport employee checked my baggage tag and gave me a tracking number.",k:"The sentence must use both phrases correctly."},
+ {q:"Your luggage is delayed and you need to buy clothes and toiletries. Which vocabulary phrase describes these important things?",level:"B1",p:20,a:"Essential items.",k:"Example: Clothes and toiletries can be essential items."},
+ {q:"What is travel insurance, and how might it help if your luggage is lost?",level:"B1",p:20,a:"Travel insurance is protection against certain problems during a trip. It may cover some costs if your luggage is lost, depending on the policy.",k:"Accept an explanation that insurance may help cover eligible costs. Do not require detailed policy knowledge."},
+ {q:"What word means feeling annoyed and angry, for example, how you would feel if you lost your luggage after a flight? A) exasperated   B) exhilarated   C) euphoric",level:"B1",p:20,a:"A) Exasperated.",k:"Exasperated means very annoyed or frustrated. Exhilarated means very excited and happy; euphoric means extremely happy."},
+ {q:"The airline finds your suitcase but says it may take two days to reach you. Explain how you could use the words “essential items”, “compensation” and “travel insurance” to describe what you might do next.",level:"B2",p:30,a:"Example: I would buy essential items while I wait. I could ask the airline whether I am entitled to compensation for the delay, and check whether my travel insurance covers the extra costs.",k:"Look for a connected, logical response that uses all three terms appropriately. Accept other well-expressed answers."}
+];
+
+const $ = id => document.getElementById(id);
+let tasks, points, used, selected;
+
+function reset(){
+  tasks=original.slice();
+  for(let i=tasks.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [tasks[i],tasks[j]]=[tasks[j],tasks[i]];
+  }
+  points=Array(Number($('count').value)).fill(0);
+  used=new Set(); selected=-1; render();
+}
+function render(){
+  $('scores').replaceChildren();
+  points.forEach((p,i)=>{
+    const el=document.createElement('div'); el.className='team';
+    el.innerHTML=`Team ${i+1}<strong>${p}</strong><button ${selected<0?'disabled':''}>Award points</button>`;
+    el.querySelector('button').onclick=()=>{if(selected<0)return;points[i]+=tasks[selected].p;finish();};
+    $('scores').append(el);
+  });
+  $('grid').replaceChildren();
+  tasks.forEach((t,i)=>{
+    const b=document.createElement('button');
+    b.className='tile'+(selected===i?' active':used.has(i)?' used':'');
+    b.textContent=used.has(i)&&selected!==i?'✓':i+1;
+    b.disabled=used.has(i)||selected>=0;
+    b.setAttribute('aria-label','Square '+(i+1));
+    b.onclick=()=>{selected=i;used.add(i);render();};
+    $('grid').append(b);
+  });
+  $('skip').hidden=selected<0;
+  $('answerBtn').hidden=selected<0;
+  $('answer').className='answer'; $('answer').textContent='';
+  $('answerBtn').textContent='Show suggested answer';
+  if(selected>=0){
+    $('value').textContent=tasks[selected].p+' points';
+    $('level').textContent=tasks[selected].level+' level';
+    $('prompt').textContent=tasks[selected].q;
+    $('hint').textContent='Teacher: award points for a correct answer. Accept equivalent answers where appropriate.';
+  }else{
+    $('value').textContent='';
+    $('level').textContent='';
+    if(used.size===tasks.length){
+      const max=Math.max(...points);
+      const winners=points.map((p,i)=>p===max?'Team '+(i+1):null).filter(Boolean);
+      $('prompt').textContent='🏆 '+winners.join(' & ')+(winners.length>1?' tie!':' wins!');
+      $('hint').textContent='All questions completed.';
+    }else{
+      $('prompt').textContent='Choose a mystery square!';
+      $('hint').textContent=(tasks.length-used.size)+' questions remaining.';
+    }
+  }
+}
+function finish(){selected=-1;render();}
+$('answerBtn').onclick=()=>{
+  if(selected<0)return;
+  const a=$('answer'), show=!a.classList.contains('show');
+  a.textContent=show?'Suggested answer: '+tasks[selected].a+' '+tasks[selected].k:'';
+  a.className=show?'answer show':'answer';
+  $('answerBtn').textContent=show?'Hide suggested answer':'Show suggested answer';
+};
+$('skip').onclick=finish;
+$('reset').onclick=()=>{if(!used.size||confirm('Restart the game and clear all scores?'))reset();};
+$('count').onchange=()=>{
+  if(used.size&&!confirm('Changing the number of teams will restart the game. Continue?')){
+    $('count').value=points.length;return;
+  }
+  reset();
+};
+reset();
+</script>
+</body>
+</html>
