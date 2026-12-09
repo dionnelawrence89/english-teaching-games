@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mystery Squares: Telling the Time</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#17334d;--blue:#245c86;--pale:#e8f0f6;--gold:#e7b54b;--green:#edf6ef}
+body{margin:0;background:#f2f6fa;color:var(--ink);font:18px system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:1100px;margin:auto;padding:12px}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+h1{font-size:clamp(22px,3vw,34px);margin:4px 0}
+button,select{font:inherit;cursor:pointer;border:0;border-radius:9px;padding:9px 14px}
+button:disabled{opacity:.45;cursor:default}
+select{background:white;border:1px solid #b8cbd9;color:var(--ink)}
+.scores{display:flex;gap:8px;margin:10px 0;flex-wrap:wrap}
+.team{flex:1;min-width:100px;background:white;border:2px solid #cbdbe8;border-radius:10px;text-align:center;padding:7px}
+.team strong{display:block;font-size:30px}
+.team button{font-size:14px;background:#dcece4;color:#164a32;margin-top:4px}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.tile{background:var(--blue);color:white;font-size:clamp(25px,5vw,48px);font-weight:bold;min-height:clamp(62px,11vh,105px)}
+.tile:hover:not(:disabled){background:#347db1}
+.tile.used{background:#d9e2e9;color:#60788b}
+.tile.active{background:var(--gold);color:#18334b}
+.panel{background:white;border-radius:12px;text-align:center;padding:14px;margin-top:10px;min-height:190px;display:flex;flex-direction:column;justify-content:center;gap:8px}
+.value{color:#35634a;font-weight:bold}
+.prompt{font-size:clamp(19px,3vw,28px);font-weight:700;line-height:1.35}
+.translation{font-size:clamp(16px,2.3vw,21px);font-weight:500;color:#506b7e;line-height:1.35}
+.hint{font-size:15px;color:#496477}
+.answer{display:none;background:var(--green);border:1px solid #b9d8c2;color:#214e31;border-radius:9px;padding:12px;margin-top:4px;font-size:16px;text-align:left;line-height:1.45}
+.answer.show{display:block}
+.actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.secondary{background:#e0e9f1;color:var(--ink)}
+.primary{background:#245c86;color:white}
+footer{margin-top:12px}
+.small{font-size:14px;color:#496477}
+@media(max-width:560px){
+ main{padding:7px}.grid{gap:5px}.tile{min-height:58px}.team{min-width:78px}
+ .team strong{font-size:23px}button,select{padding:7px 9px;font-size:15px}
+ .panel{padding:10px;min-height:180px}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Mystery Squares: Telling the Time</h1>
+  <label>Teams
+    <select id="count"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option></select>
+  </label>
+</header>
+<div class="scores" id="scores"></div>
+<div class="grid" id="grid" aria-label="25 mystery squares"></div>
+<section class="panel" aria-live="polite">
+  <div id="value" class="value"></div>
+  <div id="prompt" class="prompt">Choose a mystery square!</div>
+  <div id="translation" class="translation"></div>
+  <div id="hint" class="hint">25 questions about telling the time. Choose a square to begin.</div>
+  <div class="actions">
+    <button id="answerBtn" class="secondary" hidden>Show suggested answer</button>
+    <button id="skip" class="secondary" hidden>Finish this question</button>
+  </div>
+  <div id="answer" class="answer"></div>
+</section>
+<footer>
+  <span class="small">Choose a square, answer in English, and award points to the team.</span>
+  <button id="reset" class="secondary">Shuffle &amp; restart</button>
+</footer>
+</main>
+<script>
+const original = [
+ {q:"What does a.m. mean?",p:10,a:"It refers to the time between midnight and midday.",k:"Accept: from midnight (00:00) to midday (12:00)."},
+ {q:"What time is 4:00 in English?",p:10,a:"Four o'clock.",k:"The student should say “four o'clock”."},
+ {q:"Draw a clock to show this time: half past six.",p:10,a:"6:30. The minute hand points to 6 and the hour hand is between 6 and 7.",k:"Look for the minute hand on 6 and the hour hand halfway between 6 and 7.",type:"draw"},
+ {q:"Draw a clock to show this time: quarter past three.",p:10,a:"3:15. The minute hand points to 3 and the hour hand is just past 3.",k:"Look for the minute hand on 3 and the hour hand just after 3.",type:"draw"},
+ {q:"Draw a clock to show this time: quarter to eight.",p:10,a:"7:45. The minute hand points to 9 and the hour hand is just before 8.",k:"Look for the minute hand on 9 and the hour hand just before 8.",type:"draw"},
+ {q:"Where would you find a watch? (Point to where it would be.) Where would you find a clock? (Point to where it would be.)",vi:"Đồng hồ đeo tay thường được đeo ở đâu? (Hãy chỉ vào vị trí.) Đồng hồ treo tường hoặc đồng hồ để bàn thường được đặt ở đâu? (Hãy chỉ vào vị trí.)",p:10,a:"A watch is worn on your wrist. A clock is usually on a wall, desk or other surface.",k:"The student can point to their wrist for a watch, then point to a wall, desk or other surface for a clock."},
+ {q:"How many minutes are there in one hour?",p:10,a:"60 minutes.",k:"Accept: sixty minutes."},
+ {q:"Show on the board what p.m. means.",vi:"Hãy dùng bảng để minh họa p.m. có nghĩa là gì.",p:10,a:"P.m. means the time between midday and midnight.",k:"The student can draw or write a timeline from 12:00 midday to 00:00 midnight."},
+ {q:"Complete the sentence: I usually ______ up at 7 o'clock.",p:10,a:"Wake.",k:"The complete sentence is: “I usually wake up at 7 o'clock.”"},
+ {q:"Write 8:30 in English using the expression you learned in this lesson.",p:20,a:"Half past eight.",k:"Accept: “It's half past eight.”"},
+ {q:"Write 5:45 in English using the expression you learned in this lesson.",p:20,a:"Quarter to six.",k:"Accept: “It's quarter to six.”"},
+ {q:"Write 2:53 in English using minutes past or minutes to.",p:20,a:"Seven minutes to three.",k:"2:53 is seven minutes before 3:00."},
+ {q:"Write 7:23 in English using minutes past or minutes to.",p:20,a:"Twenty-three minutes past seven.",k:"Accept: “It's twenty-three minutes past seven.”"},
+ {q:"What is the difference between early and late?",p:20,a:"Early means arriving before the planned time. Late means arriving after the planned time.",k:"The student should explain before the expected time versus after the expected time."},
+ {q:"Your English class starts at 9:00. You arrive at 8:45. Are you early, late or on time?",p:20,a:"Early.",k:"You arrive 15 minutes before the class starts."},
+ {q:"Your bus leaves at 10:30. You arrive at the bus stop at 10:30. Are you early, late or on time?",p:20,a:"On time.",k:"You arrive at exactly the planned time."},
+ {q:"Your meeting starts at 2:00 p.m. You arrive at 2:15 p.m. Are you early, late or on time?",p:20,a:"Late.",k:"You arrive 15 minutes after the meeting starts."},
+ {q:"What time is 12:00 a.m.?",p:20,a:"Midnight.",k:"12:00 a.m. is midnight."},
+ {q:"What time is 12:00 p.m.?",p:20,a:"Midday (noon).",k:"12:00 p.m. is midday or noon."},
+ {q:"A bus leaves at 7:15 a.m. Write this time in two ways: using quarter past and using hours and minutes.",vi:"Một chuyến xe buýt khởi hành lúc 7:15 sáng. Hãy viết giờ này bằng hai cách: sử dụng “quarter past” và cách đọc giờ và phút.",p:30,a:"Quarter past seven; seven fifteen.",k:"Both forms are required: “quarter past seven” and “seven fifteen”."},
+ {q:"A train leaves at 9:45 a.m. Write this time using quarter to.",vi:"Một chuyến tàu khởi hành lúc 9:45 sáng. Hãy viết giờ này bằng cách sử dụng “quarter to”.",p:30,a:"Quarter to ten.",k:"Accept: “It's quarter to ten.”"},
+ {q:"Your flight leaves at 6:30 p.m. You arrive at the airport at 5:45 p.m. Are you early, late or on time?",vi:"Chuyến bay của bạn khởi hành lúc 6:30 tối. Bạn đến sân bay lúc 5:45 chiều. Bạn đến sớm, muộn hay đúng giờ?",p:30,a:"Early.",k:"The student arrives 45 minutes before the flight leaves."},
+ {q:"It is 4:40 p.m. How many minutes are there until 5:00 p.m.?",vi:"Bây giờ là 4:40 chiều. Còn bao nhiêu phút nữa thì đến 5:00 chiều?",p:30,a:"20 minutes.",k:"From 4:40 to 5:00 is 20 minutes."},
+ {q:"A film starts at 7:30 p.m. and finishes at 9:00 p.m. How long is the film?",vi:"Một bộ phim bắt đầu lúc 7:30 tối và kết thúc lúc 9:00 tối. Bộ phim kéo dài bao lâu?",p:30,a:"One hour and thirty minutes (90 minutes).",k:"Accept: one and a half hours, or 90 minutes."},
+ {q:"Your appointment is at quarter past eleven in the morning. Write the time in digital format using the 24-hour clock.",vi:"Bạn có một cuộc hẹn lúc 11:15 sáng. Hãy viết giờ này dưới dạng số bằng cách sử dụng hệ thống đồng hồ 24 giờ.",p:30,a:"11:15.",k:"11:15 a.m. is 11:15 on the 24-hour clock."}
+];
+
+const $ = id => document.getElementById(id);
+let tasks=[], points=[], used=new Set(), selected=-1;
+
+function shuffle(arr){
+ const a=arr.slice();
+ for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+ return a;
+}
+function reset(){
+ tasks=shuffle(original);
+ points=Array(Number($('count').value)).fill(0);
+ used=new Set();selected=-1;render();
+}
+function render(){
+ $('scores').replaceChildren();
+ points.forEach((p,i)=>{
+   const el=document.createElement('div');el.className='team';
+   const name=document.createElement('div');name.textContent='Team '+(i+1);
+   const score=document.createElement('strong');score.textContent=p;
+   const award=document.createElement('button');award.textContent='Award points';award.disabled=selected<0;
+   award.onclick=()=>{if(selected<0)return;points[i]+=tasks[selected].p;finish();};
+   el.append(name,score,award);$('scores').append(el);
+ });
+ $('grid').replaceChildren();
+ tasks.forEach((t,i)=>{
+   const b=document.createElement('button');
+   b.className='tile'+(selected===i?' active':used.has(i)?' used':'');
+   b.textContent=used.has(i)&&selected!==i?'✓':i+1;
+   b.disabled=used.has(i)||selected>=0;
+   b.setAttribute('aria-label','Mystery square '+(i+1));
+   b.onclick=()=>{selected=i;used.add(i);render();};
+   $('grid').append(b);
+ });
+ $('answer').className='answer';$('answer').textContent='';
+ $('answerBtn').textContent='Show suggested answer';
+ $('answerBtn').hidden=selected<0;$('skip').hidden=selected<0;
+ $('translation').textContent='';
+ if(selected>=0){
+   const t=tasks[selected];
+   $('value').textContent=t.p+' points';
+   $('prompt').textContent=t.q;
+   if(t.vi)$('translation').textContent=t.vi;
+   $('hint').textContent=t.type==='draw'?'Student: draw your answer on the board. Teacher: check the clock hands.':'Teacher: award points for a correct answer. Accept equivalent answers where appropriate.';
+ }else{
+   $('value').textContent='';
+   if(used.size===tasks.length){
+     const max=Math.max(...points);
+     const winners=points.map((p,i)=>p===max?'Team '+(i+1):null).filter(Boolean);
+     $('prompt').textContent='🏆 '+winners.join(' & ')+(winners.length>1?' tie!':' wins!');
+     $('hint').textContent='All 25 questions completed.';
+   }else{
+     $('prompt').textContent='Choose a mystery square!';
+     $('hint').textContent=(tasks.length-used.size)+' questions remaining.';
+   }
+ }
+}
+function finish(){selected=-1;render();}
+$('answerBtn').onclick=()=>{
+ if(selected<0)return;
+ const t=tasks[selected],a=$('answer'),show=!a.classList.contains('show');
+ a.innerHTML='';
+ if(show){
+   const title=document.createElement('strong');title.textContent='Suggested answer: ';
+   a.append(title,document.createTextNode(t.a));
+   if(t.k){const note=document.createElement('div');note.style.marginTop='6px';note.textContent='Teacher note: '+t.k;a.append(note);}
+ }else{a.textContent='';}
+ a.className=show?'answer show':'answer';
+ $('answerBtn').textContent=show?'Hide suggested answer':'Show suggested answer';
+};
+$('skip').onclick=finish;
+$('reset').onclick=()=>{if(!used.size||confirm('Restart the game and clear all scores?'))reset();};
+$('count').onchange=()=>{
+ if(used.size&&!confirm('Changing the number of teams will restart the game. Continue?')){
+   $('count').value=points.length;return;
+ }
+ reset();
+};
+reset();
+</script>
+</body>
+</html>
