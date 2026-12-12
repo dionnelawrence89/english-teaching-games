@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mystery Squares – Present Perfect</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f6fa;color:#17334d;font:18px system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:1100px;margin:auto;padding:12px}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+h1{font-size:clamp(22px,3vw,34px);margin:4px 0}
+button,select{font:inherit;cursor:pointer;border:0;border-radius:9px;padding:9px 14px}
+button:disabled{opacity:.45;cursor:default}
+.scores{display:flex;gap:8px;margin:10px 0;flex-wrap:wrap}
+.team{flex:1;min-width:100px;background:white;border:2px solid #cbdbe8;border-radius:10px;text-align:center;padding:6px}
+.team strong{display:block;font-size:30px}
+.team button{font-size:14px;background:#dcece4;color:#164a32;margin-top:4px}
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;padding:8px 2px}
+.tile{position:relative;background:#245c86;color:white;font-size:clamp(24px,4vw,42px);font-weight:bold;min-height:clamp(76px,12vh,112px);border-radius:22px;clip-path:polygon(0 0,100% 0,100% 78%,64% 78%,52% 100%,43% 78%,0 78%);padding:8px 6px 20px;transition:background .15s,transform .15s}
+.tile:hover:not(:disabled){background:#347db1;transform:translateY(-2px)}
+.tile.used{background:#d9e2e9;color:#60788b}
+.tile.active{background:#e7b54b;color:#18334b}
+.panel{background:white;border-radius:12px;text-align:center;padding:16px;margin-top:10px;min-height:190px;display:flex;flex-direction:column;justify-content:center;gap:8px;box-shadow:0 2px 8px #17334d12}
+.prompt{font-size:clamp(19px,2.8vw,28px);font-weight:700;line-height:1.35;white-space:pre-line}
+.value{color:#35634a;font-weight:bold}
+.secondary{background:#e0e9f1;color:#17334d}
+.hint{font-size:15px;color:#496477}
+.answer{display:none;background:#edf6ef;border:1px solid #b9d8c2;color:#214e31;border-radius:9px;padding:10px;margin-top:4px;font-size:16px;text-align:left;line-height:1.45}
+.answer.show{display:block}
+.actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+footer{margin-top:12px}
+@media(max-width:700px){.grid{grid-template-columns:repeat(3,1fr);gap:8px}.tile{min-height:78px}}
+@media(max-width:390px){main{padding:7px}.grid{gap:5px}.team{min-width:80px}.team strong{font-size:23px}button,select{padding:7px}.tile{font-size:25px;min-height:68px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Mystery Squares: Present Perfect</h1>
+  <label>Teams
+    <select id="count"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option></select>
+  </label>
+</header>
+<div id="scores" class="scores"></div>
+<div id="grid" class="grid" aria-label="Mystery speech-bubble squares"></div>
+<section class="panel" aria-live="polite">
+  <div id="value" class="value"></div>
+  <div id="prompt" class="prompt">Choose a mystery speech bubble!</div>
+  <div id="hint" class="hint">Select a bubble to reveal a question.</div>
+  <div class="actions">
+    <button id="answerBtn" class="secondary" hidden>Show suggested answer</button>
+    <button id="skip" class="secondary" hidden>Skip question</button>
+  </div>
+  <div id="answer" class="answer"></div>
+</section>
+<footer>
+  <span class="hint">Choose a speech bubble, answer in English, and earn points for your team.</span>
+  <button id="reset" class="secondary">Shuffle &amp; restart</button>
+</footer>
+</main>
+<script>
+const original = [
+ {q:'Your manager asks: “Have you finished writing the report yet?” You finished it a few minutes ago and emailed it to your manager. Complete: “Yes, I’ve ____ _____ it to you by email.”',p:10,a:'just sent',k:'Full sentence: “Yes, I’ve just sent it to you by email.”'},
+ {q:'Complete the sentence: “She _____ never _____ (visit) Japan.”',p:10,a:'has never visited',k:'The present perfect is formed with has + past participle.'},
+ {q:'Choose the correct sentence:\nA) I have went to London.\nB) I have gone to London.\nC) I has gone to London.',p:10,a:'B) I have gone to London.',k:'Use have + the past participle “gone”.'},
+ {q:'Complete the question: “_____ you ever _____ (eat) Japanese food?”',p:10,a:'Have / eaten',k:'The complete question is: “Have you ever eaten Japanese food?”'},
+ {q:'Correct the mistake: “He haven’t finished his homework yet.”',p:10,a:'He hasn’t finished his homework yet.',k:'Use “hasn’t” with he, she and it.'},
+ {q:'What are the past participles of these three verbs: write, speak and take?',p:20,a:'Written, spoken, taken.',k:'Write – wrote – written; speak – spoke – spoken; take – took – taken.'},
+ {q:'Complete the sentence: “We _____ (know) each other for five years.”',p:20,a:'have known',k:'The complete sentence is: “We have known each other for five years.”'},
+ {q:'Complete the sentence: “My parents _____ (not / travel) abroad for three years.”',p:20,a:'haven’t travelled',k:'“Travelled” is the past participle. “Traveled” is also accepted in American English.'},
+ {q:'Complete the sentence: “She has _____ (break) her glasses, so she can’t see clearly.”',p:20,a:'broken',k:'Break – broke – broken.'},
+ {q:'Correct the mistake: “I have visited my grandmother yesterday.”',p:20,a:'I visited my grandmother yesterday.',k:'Use the past simple with a finished time expression such as “yesterday”.'},
+ {q:'Give the base verb, past simple form and past participle form of the verb HELP.',p:20,a:'Help – helped – helped.',k:'This is a regular verb: add -ed for the past simple and past participle.'},
+ {q:'Give the base verb, past simple form and past participle form of the verb OPEN.',p:20,a:'Open – opened – opened.',k:'This is a regular verb: add -ed for the past simple and past participle.'},
+ {q:'Give the base verb, past simple form and past participle form of the verb CALL.',p:20,a:'Call – called – called.',k:'This is a regular verb: add -ed for the past simple and past participle.'},
+ {q:'Give the base verb, past simple form and past participle form of the verb BROKE.',p:20,a:'Break – broke – broken.',k:'The base verb is “break”. “Broke” is the past simple and “broken” is the past participle.'},
+ {q:'Give the base verb, past simple form and past participle form of the verb CHOOSE.',p:20,a:'Choose – chose – chosen.',k:'This is an irregular verb.'},
+ {q:'Give the base verb, past simple form and past participle form of the verb CUT.',p:20,a:'Cut – cut – cut.',k:'All three forms are the same.'},
+ {q:'Give the base verb, past simple form and past participle form of the verb WATCH.',p:20,a:'Watch – watched – watched.',k:'This is a regular verb: add -ed for the past simple and past participle.'},
+ {q:'Give the base verb, past simple form and past participle form of the verb BEGIN.',p:20,a:'Begin – began – begun.',k:'This is an irregular verb.'}
+];
+const $ = id => document.getElementById(id);
+let tasks, points, used, selected;
+function reset(){
+ tasks=original.slice();
+ for(let i=tasks.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[tasks[i],tasks[j]]=[tasks[j],tasks[i]];}
+ points=Array(Number($('count').value)).fill(0);used=new Set();selected=-1;render();
+}
+function render(){
+ $('scores').replaceChildren();
+ points.forEach((p,i)=>{
+  const el=document.createElement('div');el.className='team';
+  el.innerHTML=`Team ${i+1}<strong>${p}</strong><button ${selected<0?'disabled':''}>Award points</button>`;
+  el.querySelector('button').onclick=()=>{if(selected<0)return;points[i]+=tasks[selected].p;finish();};
+  $('scores').append(el);
+ });
+ $('grid').replaceChildren();
+ tasks.forEach((t,i)=>{
+  const b=document.createElement('button');
+  b.className='tile'+(selected===i?' active':used.has(i)?' used':'');
+  b.textContent=used.has(i)&&selected!==i?'✓':i+1;
+  b.disabled=used.has(i)||selected>=0;
+  b.setAttribute('aria-label','Speech bubble '+(i+1));
+  b.onclick=()=>{selected=i;used.add(i);render();};
+  $('grid').append(b);
+ });
+ $('skip').hidden=selected<0;$('answerBtn').hidden=selected<0;
+ $('answer').className='answer';$('answer').textContent='';$('answerBtn').textContent='Show suggested answer';
+ if(selected>=0){
+  $('value').textContent=tasks[selected].p+' points';$('prompt').textContent=tasks[selected].q;
+  $('hint').textContent='Teacher: award points for a correct answer. Accept equivalent answers where appropriate.';
+ }else{
+  $('value').textContent='';
+  if(used.size===tasks.length){const max=Math.max(...points);const winners=points.map((p,i)=>p===max?'Team '+(i+1):null).filter(Boolean);$('prompt').textContent='🏆 '+winners.join(' & ')+(winners.length>1?' tie!':' wins!');$('hint').textContent='All questions completed.';}
+  else{$('prompt').textContent='Choose a mystery speech bubble!';$('hint').textContent=(tasks.length-used.size)+' questions remaining.';}
+ }
+}
+function finish(){selected=-1;render();}
+$('answerBtn').onclick=()=>{if(selected<0)return;const a=$('answer'),show=!a.classList.contains('show');a.textContent=show?'Suggested answer: '+tasks[selected].a+' '+tasks[selected].k:'';a.className=show?'answer show':'answer';$('answerBtn').textContent=show?'Hide suggested answer':'Show suggested answer';};
+$('skip').onclick=finish;
+$('reset').onclick=()=>{if(!used.size||confirm('Restart the game and clear all scores?'))reset();};
+$('count').onchange=()=>{if(used.size&&!confirm('Changing the number of teams will restart the game. Continue?')){$('count').value=points.length;return;}reset();};
+reset();
+</script>
+</body>
+</html>
