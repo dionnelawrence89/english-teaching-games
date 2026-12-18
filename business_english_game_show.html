@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Business English Game Show – Making Plans & Polite Requests</title>
+<style>
+:root{--navy:#14243a;--blue:#2563eb;--cyan:#38bdf8;--gold:#f6c453;--ink:#172033;--muted:#667085;--paper:#f4f7fb;--green:#15803d;--red:#b91c1c}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(135deg,#101e33,#1d3c5d);font-family:Arial,Helvetica,sans-serif;color:var(--ink);min-height:100vh}
+button{font:inherit;cursor:pointer}
+.app{max-width:1100px;margin:0 auto;padding:18px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:14px;color:white;margin-bottom:14px;flex-wrap:wrap}
+.brand{font-size:clamp(20px,3vw,30px);font-weight:900;letter-spacing:.3px}
+.sub{color:#cbd5e1;font-size:13px;margin-top:4px}
+.pill{background:#ffffff18;border:1px solid #ffffff35;border-radius:999px;padding:9px 14px;color:white;font-weight:700}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:16px}
+.panel{background:var(--paper);border-radius:20px;box-shadow:0 18px 50px #0003;overflow:hidden}
+.main{padding:clamp(18px,3vw,32px);min-height:650px;display:flex;flex-direction:column}
+.side{padding:20px;display:flex;flex-direction:column;gap:16px}
+.roundline{display:flex;justify-content:space-between;gap:10px;align-items:center;color:var(--muted);font-weight:700;font-size:14px}
+.progress{height:9px;background:#dce4ef;border-radius:99px;margin:13px 0 25px;overflow:hidden}
+.progress>div{height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--cyan));transition:width .25s}
+.qnum{color:var(--blue);font-size:14px;font-weight:900;text-transform:uppercase;letter-spacing:1.2px}
+.question{font-size:clamp(24px,3.2vw,36px);line-height:1.2;font-weight:850;margin:13px 0 24px;white-space:pre-line}
+.context{font-size:15px;color:#475467;margin:-12px 0 20px;line-height:1.45}
+.answers{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.answer{background:white;border:2px solid #d6deea;border-radius:14px;padding:17px;text-align:left;min-height:82px;display:flex;gap:12px;align-items:flex-start;font-size:clamp(16px,1.8vw,19px);line-height:1.3;font-weight:650;color:#202c3d;transition:.15s}
+.answer:hover:not(:disabled){border-color:var(--blue);transform:translateY(-2px);box-shadow:0 7px 18px #2563eb18}
+.letter{background:#e8efff;color:#1746a2;border-radius:8px;min-width:30px;height:30px;display:grid;place-items:center;font-weight:900}
+.answer.correct{background:#e9f8ee;border-color:#22a05a;color:#14532d}
+.answer.wrong{background:#fff0f0;border-color:#dc6666;color:#7f1d1d}
+.answer:disabled{cursor:default}
+.feedback{min-height:65px;margin-top:18px;padding:13px 16px;border-radius:12px;background:#e9eef6;color:#344054;font-weight:650;line-height:1.4}
+.feedback.good{background:#e9f8ee;color:#14532d}.feedback.bad{background:#fff0f0;color:#7f1d1d}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:auto;padding-top:18px}
+.btn{border:0;border-radius:11px;padding:12px 17px;font-weight:800}
+.primary{background:var(--blue);color:white}.primary:disabled{opacity:.35;cursor:not-allowed}
+.secondary{background:#e4eaf3;color:#243247}.gold{background:var(--gold);color:#382900}
+.stat{background:#f0f4fa;border-radius:14px;padding:14px}
+.statlabel{font-size:12px;text-transform:uppercase;letter-spacing:.8px;color:#667085;font-weight:800}
+.statvalue{font-size:27px;font-weight:900;margin-top:5px;color:#172b4d;font-variant-numeric:tabular-nums}
+.timerrow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.timerrow .statvalue{font-size:32px}
+.smallbtn{border:0;border-radius:9px;padding:8px 10px;font-size:12px;font-weight:800;background:#dce7f8;color:#183d79}
+.timerbar{height:8px;background:#dce4ef;border-radius:99px;overflow:hidden;margin-top:10px}
+.timerbar div{height:100%;background:#16a34a;width:100%;transition:width .5s linear}
+.timerbar.low div{background:#dc2626}
+.scoregrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.team{background:#f0f4fa;border-radius:12px;padding:12px}
+.teamname{font-size:13px;font-weight:800;color:#475467}
+.score{font-size:25px;font-weight:900;margin:5px 0}
+.scorebuttons{display:flex;gap:5px}
+.scorebuttons button{flex:1;border:0;border-radius:7px;padding:7px;background:#dce7f8;font-weight:900;color:#1e40af}
+.roundlist{display:flex;flex-direction:column;gap:7px}
+.rounditem{display:flex;justify-content:space-between;gap:8px;padding:9px 10px;border-radius:9px;background:#f0f4fa;font-size:12px;color:#526071;font-weight:750}
+.rounditem.active{background:#e4edff;color:#1746a2;outline:1px solid #9bb9ff}
+.note{font-size:12px;color:#667085;line-height:1.45}
+.start,.finish{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;flex:1}
+.start h1,.finish h1{font-size:clamp(34px,5vw,54px);line-height:1.05;margin:12px 0;color:#14243a}
+.start p,.finish p{font-size:18px;line-height:1.5;color:#526071;max-width:650px}
+.start .bigicon{font-size:60px}
+.startcontrols{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:16px}
+.startcontrols input{padding:12px;border:1px solid #ccd6e4;border-radius:10px;width:180px;font:inherit}
+.hidden{display:none!important}
+.challenge{display:inline-block;background:#fff1c2;color:#765100;border-radius:999px;padding:5px 9px;font-size:11px;font-weight:900;margin-left:8px;vertical-align:middle}
+.footer{color:#cbd5e1;text-align:center;font-size:11px;padding:13px}
+@media(max-width:800px){.layout{grid-template-columns:1fr}.side{display:grid;grid-template-columns:1fr 1fr}.roundsbox{grid-column:1/-1}.main{min-height:560px}}
+@media(max-width:560px){.app{padding:10px}.side{grid-template-columns:1fr}.answers{grid-template-columns:1fr}.main{padding:18px;min-height:620px}.answer{min-height:65px}.top{align-items:flex-start}}
+</style>
+</head>
+<body>
+<div class="app">
+ <header class="top">
+  <div><div class="brand">🏆 BUSINESS ENGLISH GAME SHOW</div><div class="sub">Making plans • Going to • Polite requests</div></div>
+  <div class="pill">15-minute game · Extendable</div>
+ </header>
+ <div class="layout">
+  <section class="panel main">
+   <div id="startScreen" class="start">
+    <div class="bigicon">🎤</div>
+    <h1>Ready to play?</h1>
+    <p>Five rounds. Twenty questions. Test your business English skills and race to the top of the leaderboard.</p>
+    <p><b>How to play:</b> Split the class into two teams. Take turns answering. Each correct standard answer earns 100 points; challenge questions earn 150 points.</p>
+    <div class="startcontrols">
+     <input id="teamAName" value="Team A" aria-label="Team A name">
+     <input id="teamBName" value="Team B" aria-label="Team B name">
+    </div>
+    <div class="startcontrols"><button class="btn primary" onclick="startGame()">START GAME</button></div>
+    <p class="note">The 15-minute overall timer starts when you begin. Use “+5 minutes” at any time to extend the game.</p>
+   </div>
+   <div id="gameScreen" class="hidden">
+    <div class="roundline"><span id="roundTitle">ROUND 1</span><span id="questionCount">QUESTION 1 / 20</span></div>
+    <div class="progress"><div id="progressFill"></div></div>
+    <div class="qnum" id="qLabel">QUESTION 1</div>
+    <div class="question" id="questionText"></div>
+    <div class="context" id="questionContext"></div>
+    <div class="answers" id="answerGrid"></div>
+    <div id="feedback" class="feedback">Choose the best answer.</div>
+    <div class="actions">
+     <button class="btn secondary" onclick="skipQuestion()">Skip question</button>
+     <button class="btn primary" id="nextBtn" onclick="nextQuestion()" disabled>Next question →</button>
+    </div>
+   </div>
+   <div id="finishScreen" class="finish hidden">
+    <div class="bigicon">🏆</div><h1>Game complete!</h1>
+    <p id="winnerText"></p>
+    <div id="finalScores" style="font-size:22px;font-weight:900;line-height:1.8"></div>
+    <div class="startcontrols"><button class="btn primary" onclick="restartGame()">PLAY AGAIN</button></div>
+   </div>
+  </section>
+  <aside class="panel side">
+   <div class="stat">
+    <div class="timerrow"><div><div class="statlabel">Game timer</div><div class="statvalue" id="timerDisplay">15:00</div></div><button class="smallbtn" onclick="extendTime()">+5 MIN</button></div>
+    <div class="timerbar" id="timerBar"><div id="timerFill"></div></div>
+    <div class="note" id="timerNote" style="margin-top:8px">15 minutes remaining</div>
+   </div>
+   <div class="stat">
+    <div class="statlabel">Team scoreboard</div>
+    <div class="scoregrid" style="margin-top:10px">
+     <div class="team"><div class="teamname" id="nameA">Team A</div><div class="score" id="scoreA">0</div><div class="scorebuttons"><button onclick="adjustScore(0,100)">+100</button><button onclick="adjustScore(0,-100)">−100</button></div></div>
+     <div class="team"><div class="teamname" id="nameB">Team B</div><div class="score" id="scoreB">0</div><div class="scorebuttons"><button onclick="adjustScore(1,100)">+100</button><button onclick="adjustScore(1,-100)">−100</button></div></div>
+    </div>
+    <div class="note" style="margin-top:9px">Use the score buttons for bonus points or to correct a score.</div>
+   </div>
+   <div class="stat roundsbox">
+    <div class="statlabel" style="margin-bottom:10px">Game rounds</div>
+    <div class="roundlist" id="roundList"></div>
+   </div>
+   <div class="note">Challenge questions are marked with ⭐ and are worth 150 points. All other questions are worth 100 points.</div>
+  </aside>
+ </div>
+ <div class="footer">Business English · Level 1 · Based on course book pages 170–173</div>
+</div>
+<script>
+const questions = [
+ {round:"Round 1 – Future plans",topic:"Going to: affirmative sentences",q:"Choose the correct sentence.",a:["I going to organise the conference.","I'm going organise the conference.","I'm going to organise the conference.","I am go to organise the conference."],c:2,why:"Use subject + am/is/are + going to + base form: “I'm going to organise…”"},
+ {round:"Round 1 – Future plans",topic:"Going to: affirmative sentences",q:"Complete the sentence: “Simon _____ going to email the venue.”",a:["are","is","am","be"],c:1,why:"Use “is” with he, she and it. Simon = he."},
+ {round:"Round 1 – Future plans",topic:"Going to: affirmative sentences",q:"Which sentence correctly describes a future plan?",a:["We are going to meet the printers tomorrow.","We going to meet the printers tomorrow.","We are going meet the printers tomorrow.","We are going to meeting the printers tomorrow."],c:0,why:"The structure is “are going to” followed by the base verb “meet”."},
+ {round:"Round 1 – Future plans",topic:"Going to: negative sentences",challenge:true,q:"Choose the correct negative sentence.",a:["Diane isn't going organize the conference.","Diane not going to organize the conference.","Diane doesn't going to organize the conference.","Diane isn't going to organize the conference."],c:3,why:"Put “not” after the verb “to be”: isn't going to + base verb."},
+ {round:"Round 2 – Grammar detective",topic:"Going to: questions",q:"Which is the correct question?",a:["Are you going to attend the meeting?","You are going to attend the meeting?","Do you going to attend the meeting?","Are you go to attend the meeting?"],c:0,why:"In a question, move the verb “to be” before the subject: Are you…?"},
+ {round:"Round 2 – Grammar detective",topic:"Going to: questions",q:"Complete the sentence: “_____ Sven going to meet the printers this afternoon?”",a:["Does","Is","Are","Do"],c:1,why:"Sven = he, so use “is”: Is Sven going to…?"},
+ {round:"Round 2 – Grammar detective",topic:"Going to: negative sentences",q:"Which sentence is grammatically correct?",a:["They isn't going to print the posters.","They aren't going print the posters.","They aren't going to print the posters.","They don't going to print the posters."],c:2,why:"Use “aren't going to” with they, followed by the base verb."},
+ {round:"Round 2 – Grammar detective",topic:"Going to: short answers",challenge:true,q:"Your manager asks: “Are you going to organise the conference?” Which is the grammatically correct short answer?",a:["Yes, I going.","Yes, I am.","Yes, I do.","Yes, I am going."],c:1,why:"The standard short answer is “Yes, I am.” The auxiliary verb is repeated, not the full phrase."},
+ {round:"Round 3 – Polite or not?",topic:"Polite alternatives to commands",q:"Which is the most polite request?",a:["You have to serve the refreshments.","Serve the refreshments.","Can you serve the refreshments, please?","You must serve the refreshments."],c:2,why:"Phrasing a request as a question is more polite than giving a direct command. “Please” adds politeness."},
+ {round:"Round 3 – Polite or not?",topic:"Particularly polite requests",q:"Which expression is particularly polite when suggesting a change to a meeting?",a:["Move the time of the meeting.","Could we possibly move the time of the meeting?","You need to move the meeting.","Why haven't you moved the meeting?"],c:1,why:"Using “we” and “could we possibly” makes the request particularly polite."},
+ {round:"Round 3 – Polite or not?",topic:"Can and could",q:"Which statement is correct?",a:["“Can” is more polite than “could”.","“Could” is more direct than “can”.","“Can” and “could” are both commands.","“Can” is more direct than “could”, but both can be polite."],c:3,why:"The book explains that “can” is more direct than “could”, but both can be polite."},
+ {round:"Round 3 – Polite or not?",topic:"Polite requests in context",challenge:true,q:"Your colleague asks you to send the design to the printers. You want to suggest that the whole team should arrange it together. Which response is best?",a:["Could we possibly send the design to the printers together?","Could you possibly sends the design to the printers?","Can we possibly sending the design to the printers?","You should send the design to the printers."],c:0,why:"“Could we possibly…?” is particularly polite, and “together” makes the shared action clear."},
+ {round:"Round 4 – Correct the mistakes",topic:"Question word order",q:"Which is the correct sentence?",a:["Can help you me move this cupboard?","Can you help me move this cupboard?","Can you helping me move this cupboard?","Can you to help me move this cupboard?"],c:1,why:"Use “Can + subject + base verb”: Can you help…?"},
+ {round:"Round 4 – Correct the mistakes",topic:"Could + base form",q:"Identify the correct sentence.",a:["Could you being a little quieter, please?","Could you be a little quieter, please?","Could you to be a little quieter, please?","Could you are a little quieter, please?"],c:1,why:"After could you, use the base form “be”."},
+ {round:"Round 4 – Correct the mistakes",topic:"Possibly + base form",q:"Which sentence is correct?",a:["Could you possible send me the report today?","Could you possibly sending me the report today?","Could you possibly send me the report today?","Could you possibly to send me the report today?"],c:2,why:"“Possibly” is an adverb; after could you possibly, use the base verb “send”."},
+ {round:"Round 4 – Correct the mistakes",topic:"Polite requests and shared arrangements",challenge:true,q:"Your colleague asks you to move a meeting. You want to suggest moving it to Friday instead. Which sentence is both grammatically correct and particularly polite?",a:["Could we possibly move the meeting to Friday?","Could we possibly moving the meeting to Friday?","Could you possibly move we the meeting to Friday?","Could we possibly to move the meeting to Friday?"],c:0,why:"Use “Could we possibly” + base verb “move”. This is a particularly polite way to make a shared suggestion."},
+ {round:"Round 5 – Conference crisis!",topic:"Email comprehension · Page 173",q:"What is Diego going to arrange?",a:["The conference posters.","The refreshments.","The delegates' lanyards.","The Information Desk."],c:1,why:"In Simon's email, Diego is responsible for arranging the refreshments."},
+ {round:"Round 5 – Conference crisis!",topic:"Email comprehension · Page 173",q:"Who is Sven going to meet in the afternoon?",a:["The venue manager.","The conference delegates.","The printers.","The suppliers."],c:2,why:"Simon says Sven is going to meet the printers in the afternoon."},
+ {round:"Round 5 – Conference crisis!",topic:"Email comprehension · Page 173",q:"Who is going to work on the Information Desk during the conference?",a:["Agnes.","Diane.","Diego.","Sven."],c:1,why:"Diane is assigned to work on the Information Desk."},
+ {round:"Round 5 – Conference crisis!",topic:"Email comprehension · Page 173",q:"Simon is going to email the venue. What two things does he want to check?",a:["The refreshments and the posters.","The rooms have projectors and an internet connection.","The printers have finished the leaflets and posters.","The delegates have received their lanyards."],c:1,why:"Simon wants to check that the rooms have projectors and an internet connection."}
+];
+let index=0, scores=[0,0], teamNames=["Team A","Team B"], activeTeam=0;
+let remaining=900, timerInterval=null, answered=false, gameStarted=false;
+const $=id=>document.getElementById(id);
+function startGame(){
+ teamNames=[$("teamAName").value.trim()||"Team A",$("teamBName").value.trim()||"Team B"];
+ $("nameA").textContent=teamNames[0];$("nameB").textContent=teamNames[1];
+ $("startScreen").classList.add("hidden");$("gameScreen").classList.remove("hidden");
+ $("roundList").innerHTML="";
+ [...new Set(questions.map(q=>q.round))].forEach((r,i)=>{let d=document.createElement("div");d.className="rounditem";d.id="round"+i;d.innerHTML=`<span>${r}</span><span>${[4,4,4,4,4][i]} Q</span>`;$("roundList").appendChild(d)});
+ gameStarted=true;renderQuestion();startTimer();
+}
+function startTimer(){if(timerInterval)clearInterval(timerInterval);timerInterval=setInterval(()=>{if(remaining>0){remaining--;updateTimer()}else{clearInterval(timerInterval);$("timerNote").textContent="Time is up! Finish the current question or end the game."; $("timerNote").style.color="#b91c1c";}},1000);updateTimer()}
+function updateTimer(){let m=Math.floor(remaining/60),s=remaining%60;$("timerDisplay").textContent=`${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;$("timerNote").textContent=remaining>0?`${Math.ceil(remaining/60)} minute${Math.ceil(remaining/60)===1?"":"s"} remaining`:"Time is up!";$("timerFill").style.width=(remaining/900*100)+"%";$("timerBar").classList.toggle("low",remaining<=120)}
+function extendTime(){remaining+=300;updateTimer();$("timerNote").textContent="5 minutes added – game extended!"}
+function renderQuestion(){
+ answered=false;const q=questions[index];$("roundTitle").textContent=q.round;$("questionCount").textContent=`QUESTION ${index+1} / ${questions.length}`;$("qLabel").innerHTML=`QUESTION ${index+1}${q.challenge?'<span class="challenge">⭐ CHALLENGE · 150 POINTS</span>':''}`;$("questionText").textContent=q.q;$("questionContext").textContent=q.topic;$("feedback").className="feedback";$("feedback").textContent=`${teamNames[activeTeam]} to answer · ${q.challenge?150:100} points available.`;$("nextBtn").disabled=true;$("nextBtn").textContent=index===questions.length-1?"See final scores →":"Next question →";
+ $("answerGrid").innerHTML="";
+ q.a.forEach((a,i)=>{let b=document.createElement("button");b.className="answer";b.innerHTML=`<span class="letter">${"ABCD"[i]}</span><span>${a}</span>`;b.onclick=()=>chooseAnswer(i);$("answerGrid").appendChild(b)});
+ $("progressFill").style.width=(index/questions.length*100)+"%";
+ [...$("roundList").children].forEach((el,i)=>el.classList.toggle("active",el.textContent.startsWith(q.round)));
+}
+function chooseAnswer(choice){
+ if(answered)return;answered=true;const q=questions[index],buttons=[...$("answerGrid").children];buttons.forEach((b,i)=>{b.disabled=true;if(i===q.c)b.classList.add("correct");else if(i===choice)b.classList.add("wrong")});
+ const correct=choice===q.c;if(correct){let pts=q.challenge?150:100;scores[activeTeam]+=pts;updateScores();$("feedback").className="feedback good";$("feedback").textContent=`Correct! ${teamNames[activeTeam]} earns ${pts} points. ${q.why}`}else{$("feedback").className="feedback bad";$("feedback").textContent=`Not quite. Correct answer: ${"ABCD"[q.c]}. ${q.why}`}
+ $("nextBtn").disabled=false;
+}
+function updateScores(){$("scoreA").textContent=scores[0];$("scoreB").textContent=scores[1]}
+function adjustScore(team,amount){scores[team]=Math.max(0,scores[team]+amount);updateScores()}
+function nextQuestion(){if(!answered)return;if(index===questions.length-1){finishGame();return}index++;activeTeam=1-activeTeam;renderQuestion()}
+function skipQuestion(){if(index===questions.length-1){finishGame();return}index++;activeTeam=1-activeTeam;renderQuestion()}
+function finishGame(){clearInterval(timerInterval);$("gameScreen").classList.add("hidden");$("finishScreen").classList.remove("hidden");let winner=scores[0]===scores[1]?"It's a tie!":scores[0]>scores[1]?`${teamNames[0]} win!`:`${teamNames[1]} win!`;$("winnerText").textContent=winner;$("finalScores").innerHTML=`${teamNames[0]}: ${scores[0]} points<br>${teamNames[1]}: ${scores[1]} points`;$("progressFill").style.width="100%"}
+function restartGame(){index=0;scores=[0,0];activeTeam=0;remaining=900;updateScores();updateTimer();$("finishScreen").classList.add("hidden");$("startScreen").classList.remove("hidden");$("timerNote").style.color="";$("roundList").innerHTML="";if(timerInterval)clearInterval(timerInterval)}
+</script>
+</body>
+</html>
