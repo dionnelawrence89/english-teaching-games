@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spot the Missing Image – Transport</title>
+<style>
+:root{--ink:#203047;--blue:#2563eb;--green:#16845b;--red:#c2413b}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;min-height:100%;background:#f4f7fb;color:var(--ink);font-family:Arial,Helvetica,sans-serif}
+body{overflow-x:hidden}
+main{width:min(100%,1500px);margin:0 auto;padding:clamp(8px,1.2vw,16px)}
+header{text-align:center;margin:0 0 7px}
+h1{font-size:clamp(25px,3vw,38px);line-height:1.05;margin:0 0 3px}
+.sub{font-size:clamp(14px,1.5vw,19px);color:#53657a;margin:0}
+.panel{background:white;border-radius:12px;padding:clamp(8px,1vw,13px);box-shadow:0 2px 9px #18324a10;margin-bottom:8px}
+.controls{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;align-items:center;margin-top:7px!important}
+button{border:0;border-radius:9px;padding:9px 15px;font-weight:700;font-size:clamp(14px,1.3vw,17px);cursor:pointer;background:var(--blue);color:white}
+button.secondary{background:#e7edf5;color:#24364b}
+button:disabled{opacity:.45;cursor:not-allowed}
+.status{text-align:center;font-weight:700;font-size:clamp(14px,1.35vw,18px);margin:5px 0 0;min-height:20px}
+.instructions{text-align:center;line-height:1.25;font-size:clamp(16px,1.6vw,20px);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));gap:clamp(5px,.65vw,9px);height:min(58vh,560px);min-height:350px}
+.tile{background:white;border:2px solid #dce5f0;border-radius:11px;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:3px;overflow:hidden}
+.picture{font-size:clamp(48px,7.2vh,82px);line-height:1;min-height:0;display:flex;align-items:center;justify-content:center}
+.word{font-size:clamp(17px,1.8vw,24px);line-height:1.1;font-weight:700;text-align:center}
+.tile.missing{background:#f1f4f8;border:3px dashed #9aaabd}
+.tile.missing .picture{font-size:clamp(42px,6vh,68px);color:#8493a5}
+.tile.missing .word{color:#66778b;font-weight:700}
+.tile.correct{border-color:var(--green);background:#edfff6}
+.tile.wrong{border-color:var(--red);background:#fff1ef}
+.choices{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin-top:9px}
+.choice{background:#eaf1fb;color:#203047;border:1px solid #cfdaea;padding:8px 4px;white-space:normal;line-height:1.1;min-height:38px}
+.choice:disabled{opacity:.75}
+.small{font-size:12px;color:#607187;text-align:center;margin-top:5px}
+@media(max-width:700px){main{padding:7px}.grid{height:56vh;min-height:300px;gap:5px}.picture{font-size:clamp(38px,7vh,60px)}.word{font-size:clamp(14px,2.8vw,18px)}.choices{grid-template-columns:repeat(4,minmax(0,1fr))}.choice{font-size:14px;padding:7px 3px}}
+@media(max-height:700px) and (min-width:701px){main{padding:6px 12px}header{margin-bottom:4px}.grid{height:53vh;min-height:300px}.panel{padding:7px;margin-bottom:5px}.status{margin-top:3px}.choices{margin-top:6px}.choice{min-height:32px;padding:5px 3px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>🚌 Spot the Missing Image</h1>
+<p class="sub">Transport and travel • A1 English</p>
+</header>
+<section class="panel">
+<div class="instructions" id="instructions">Look carefully at all the pictures. Try to remember them!</div>
+<div class="controls" style="margin-top:13px">
+<button id="startBtn">Start game</button>
+<button id="nextBtn" class="secondary" disabled>Next round</button>
+<button id="resetBtn" class="secondary">Start again</button>
+</div>
+<div class="status" id="status">16 pictures • 1 picture will disappear</div>
+</section>
+<section class="panel">
+<div class="grid" id="grid"></div>
+<div class="choices" id="choices"></div>
+<div class="status" id="feedback" aria-live="polite"></div>
+<div class="small" id="roundLabel">Round 0</div>
+</section>
+</main>
+<script>
+const items = [
+  {name:"car",pic:"🚗"},{name:"taxi",pic:"🚕"},{name:"bus",pic:"🚌"},{name:"coach",pic:"🚍"},
+  {name:"plane",pic:"✈️"},{name:"train",pic:"🚆"},{name:"tram",pic:"🚊"},{name:"motorbike",pic:"🏍️"},
+  {name:"bicycle",pic:"🚲"},{name:"boat",pic:"🛶"},{name:"yacht",pic:"🛥️"},{name:"ship",pic:"🚢"},
+  {name:"helicopter",pic:"🚁"},{name:"bus stop",pic:"🚏"},{name:"train station",pic:"🚉"},{name:"taxi rank",pic:"🚖"}
+];
+let missing=null, round=0, locked=false;
+const grid=document.getElementById('grid'), choices=document.getElementById('choices');
+const feedback=document.getElementById('feedback'), instructions=document.getElementById('instructions');
+const status=document.getElementById('status'), nextBtn=document.getElementById('nextBtn');
+function shuffle(a){return [...a].sort(()=>Math.random()-.5)}
+function draw(showMissing=false){
+ grid.innerHTML='';
+ items.forEach((item,i)=>{
+  const tile=document.createElement('div'); tile.className='tile'; tile.dataset.name=item.name;
+  if(showMissing && item.name===missing){
+   tile.classList.add('missing');
+   tile.innerHTML='<div class="picture">❔</div><div class="word">Missing picture</div>';
+  } else tile.innerHTML=`<div class="picture">${item.pic}</div><div class="word">${item.name}</div>`;
+  grid.appendChild(tile);
+ });
+}
+function startRound(){
+ locked=false; missing=items[Math.floor(Math.random()*items.length)].name; round++;
+ draw(false); choices.innerHTML=''; feedback.textContent='';
+ instructions.textContent='Memorise the pictures. You have 10 seconds!';
+ status.textContent='Look carefully…';
+ document.getElementById('roundLabel').textContent='Round '+round;
+ nextBtn.disabled=true;
+ let count=10; status.textContent='Memorise: '+count+' seconds';
+ const timer=setInterval(()=>{
+  count--; status.textContent='Memorise: '+count+' seconds';
+  if(count<=0){clearInterval(timer); revealRound();}
+ },1000);
+ document.getElementById('startBtn').disabled=true;
+}
+function revealRound(){
+ draw(true);
+ instructions.textContent='One picture has disappeared. Which picture is missing?';
+ status.textContent='Choose the correct word below.';
+ shuffle(items).forEach(item=>{
+  const b=document.createElement('button'); b.className='choice'; b.textContent=item.name;
+  b.addEventListener('click',()=>answer(item.name,b)); choices.appendChild(b);
+ });
+}
+function answer(name,button){
+ if(locked)return; locked=true;
+ [...choices.children].forEach(b=>b.disabled=true);
+ const tile=[...grid.children].find(t=>t.dataset.name===missing);
+ if(name===missing){
+  feedback.textContent='Correct! The missing picture is the '+missing+'. 🎉';
+  feedback.style.color='var(--green)'; tile.classList.add('correct');
+ }else{
+  feedback.textContent='Not quite. The missing picture is the '+missing+'.';
+  feedback.style.color='var(--red)'; tile.classList.add('wrong');
+ }
+ tile.innerHTML=`<div class="picture">${items.find(x=>x.name===missing).pic}</div><div class="word">${missing}</div>`;
+ nextBtn.disabled=false;
+ status.textContent='Well done! Say the word aloud.';
+}
+document.getElementById('startBtn').addEventListener('click',startRound);
+nextBtn.addEventListener('click',startRound);
+document.getElementById('resetBtn').addEventListener('click',()=>{
+ round=0;locked=false;choices.innerHTML='';feedback.textContent='';draw(false);
+ instructions.textContent='Look carefully at all the pictures. Try to remember them!';
+ status.textContent='16 pictures • 1 picture will disappear';
+ document.getElementById('roundLabel').textContent='Round 0';
+ document.getElementById('startBtn').disabled=false;nextBtn.disabled=true;
+});
+draw(false);
+</script>
+</body>
+</html>
